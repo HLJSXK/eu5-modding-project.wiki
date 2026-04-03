@@ -1,4 +1,4 @@
-# Standard of Living (SOL) — Master Data & Changelog
+# Standard of Living (SOL)
 
 Welcome to the detailed data repository for the SOL mod. This document compiles all code-level changes, providing an exact reference for hardcore players.
 
