@@ -1,84 +1,281 @@
-# Standard of Living (SOL)
+# Standard of Living - Feature List
 
-Welcome to the detailed data repository for the SOL mod. This document compiles all code-level changes, providing an exact reference for hardcore players.
+## Current Status
 
----
+**Version:** v1.3 beta  
+**Scope:** this version only includes basic SOL-based demand scaling plus the retained balance systems listed below.  
+**Game target:** Europa Universalis V 1.3 beta environment / 1.* metadata target  
+**Dependency:** Community Mod Framework 2.* is used for in-game configuration.
 
-## I. Standard of Living (SOL) Calculation Logic
+This build exists because EU5 engine changes broke the older SOL 1.2 demand architecture. The current version is intentionally narrower and more stable: it keeps the calibrated pop-demand baseline and replaces the old experimental chain with a local demand coefficient applied through `local_pop_demand`.
 
-The system calculates a `gdp_per_capita_scale` multiplier across three layers, which is applied to the final demand of all goods. The final demand multiplier is capped at a minimum of 0.
+There is no v1.2 Workshop version because the engine does not support the previous implementation cleanly. For the older v1.1 branch, use:
 
-### 1. Income-Driven Demand (Non-linear)
-Calculates SOL pressure based on the actual "per capita income pool" of an estate, using a non-linear compression to prevent extreme values.
-* **Income Pool Calculation**: Un-taxed profit of the estate + wealth lost to the populace due to lack of local control.
-* **Estate Sensitivities (Linear Pressure)**:
-    * **Nobles**: `GDP per capita × 0.05 - 0.3` (Low elasticity, high threshold)
-    * **Clergy & Burghers**: `GDP per capita × 0.15 - 0.2`
-    * **Commoners & Tribesmen**: `GDP per capita × 1.5 - 0.1` (Highly sensitive; even minor income boosts demand)
-* **Non-linear Compression**: `Pressure / (1 + Pressure × 0.45)` ensures that extremely wealthy locations do not generate astronomical demand.
+[v1.1 version - Standard of Living](https://steamcommunity.com/sharedfiles/filedetails/?id=3706951645)
 
-### 2. Savings Pressure Release Mechanism
-Forces estates to spend money. Target savings are anchored to national tax and trade income.
-* **Noble Target**: `200 + (National Monthly Income × 8)`
-* **Clergy & Burgher Target**: `100 + (National Monthly Income × 3)`
-* **Commoner Target**: `National Monthly Income × 2`
-* **Tribesmen Target**: `National Monthly Income × 1`
-* **Pressure Calculation**: `(Current Savings / Target Savings - 1) × 0.5`. The more savings exceed the target, the higher the demand multiplier (e.g., Noble pressure caps at 3.0, meaning +300% demand).
+## Removed Since The Older SOL Design
 
-### 3. Institution Bonus
-* For each institution embraced, the base goods demand of the entire population increases linearly by **5%** (`Institutions × 0.05`).
+The following systems are no longer active in the EU5 1.3 beta build:
 
----
+- Substitute-goods group system.
+- Market scarcity tiers.
+- Per-good demand redistribution.
+- Per-stratum piecewise Engel-curve chain.
+- Market-hub scarcity corrections.
+- `sol_era_coeff` based old redistribution logic.
 
-## II. Anti-Snowballing Mechanics
+Legacy data and scripts may still exist in the repository as reference material, but they are not part of the active runtime.
 
-### 1. Macroeconomics & Buildings
-* **Global Tax Efficiency**: All nations start with **-15%**.
-* **AI Difficulty Bonus Nerfs**: Hard AI tax bonus reduced from +5% to **+2.5%**; Very Hard AI reduced from +20% to **+10%**. Player Easy reduced from +5% to **+2.5%**; Very Easy from +25% to **+12.5%**.
-* **RGO Size**: Base max RGO size halved from 2 to **1**. RGO size bonus from total population nerfed from 0.025 to **0.020**.
-* **Control Penalty**: Building in low-control areas increases construction cost by up to **50%**.
-* **Age Penalties**:
-    * Age 2 (Renaissance): Building Cost +20%, Food Consumption +10%
-    * Age 3 (Discovery): Building Cost +40%, Food Consumption +20%
-    * Age 4 (Reformation): Building Cost +60%, Food Consumption +30%
-    * Age 5 (Absolutism): Building Cost +80%, Food Consumption +40%
-    * Age 6 (Revolution): Building Cost +100%, Food Consumption +50%
+## Design Goal
 
-### 2. Harsh Food & Environment
-* **Double Winter Penalties**:
-    * Mild Winter: Monthly food modifier from -0.25 to **-0.50**
-    * Normal Winter: Monthly food modifier from -0.50 to **-1.00**
-* **Levy Penalty**: When levies are raised, monthly food modifier is **-0.30** (was -0.20), and RGO output is **-0.30** (was -0.20).
-* **Little Ice Age Balance**: To prevent overlapping mechanics from being too punishing, Little Ice Age modifiers are slightly weakened. E.g., `great_frost` wheat penalty changed from -100% to -50%.
+Vanilla pop demand is too static for the kind of economy SOL is trying to create. The mod aims to make demand react to actual economic capacity:
 
-### 3. Hardcoded Price Increases
-* **Road Costs**: Dirt Road **20g** (was 10), Paved Road **50g** (was 25), Modern Road **150g** (was 50), Railroad **500g** (was 100).
-* **Action Caps**: Embracing Institution capped at **3000g**, Move Capital capped at **2500g**.
-* **Recruitment**: Explorer **250g** (was 1000). Generals, Admirals, Advisors, and Artists now cost **25g** to recruit (were free).
+- Richer locations should be able to consume more.
+- Poorer or overbuilt locations should consume less.
+- Estate savings should influence national spending pressure.
+- Development should continue to matter through the engine's demand divisor.
+- Markets should influence base spending, but expensive goods should not inflate the baseline infinitely.
 
-### 4. Diplomacy, Culture & Colonization
-* **Diplomatic Spending**: Cost per diplomatic capacity increases as you use more capacity. Formula: `Used Capacity × 0.005 - 0.05`.
-* **Cultural Tradition Dividend**: Higher cultural tradition reduces the cost of decreasing stability. Formula: `Decrease by 0.05 - 0.05 / (Cultural Tradition + 1)`.
-* **AI Colonization**: AI requires a tax base of **500** to colonize (Historical colonizers are exempt). Does not apply to players.
+The result is a lighter model that is easier to maintain under the EU5 1.3 engine while still making population demand more dynamic than vanilla.
 
----
+## Core SOL Demand System
 
-## III. Harsher Wars System
+### 1. Calibrated Baseline Demand
 
-### 1. War Exhaustion (WE) Generation & Locking
-* **Faster Generation**: Capital occupied yields **+0.3** WE/month (was 0.1); Fully occupied yields **+2.0** WE/month (was 0.5).
-* **Cabinet Lock**: **The "Reduce War Exhaustion" cabinet action is completely disabled while at war.** It can only be used during peacetime.
+SOL recalibrates baseline pop demand for 55 goods through `demand_add` injections.
 
-### 2. War Exhaustion Debuffs (Per WE Level)
-Alongside vanilla morale penalties, each level of WE adds these severe debuffs:
-* Levy Size: **-5%**
-* Fort Defense: **-5%** (100% WE means -100% defense, leading to instant sieges)
-* Monthly Population Growth: **-0.03%**
-* Monthly Control: **-0.01%**
-* Stability Decay: **+0.01%**
-* Monthly Legitimacy: **-1%**
+Source flow:
 
-### 3. Devastating Siege/Occupation Penalties
-* **Under Siege (`under_siege`)**: Hostile food multiplier **-100%** (Total starvation); Monthly Prosperity **-0.05**; Monthly Development **-0.20**; **All construction is paused**.
-* **Occupied (`is_occupied`)**: Construction Speed **-75%**; Hostile food **-50%**; Monthly Development **-0.25**.
-* **Horde Raiding**: Provinces recently raided/razed suffer **-25%** RGO efficiency and **-30%** food. Looted provinces suffer a **-0.5%** population penalty.
+```text
+data/target_demand.csv
+-> scripts/gen_pop_goods.py
+-> src/stable/in_game/common/goods/z_SOL_pop_goods.txt
+```
+
+This baseline remains important. The monthly SOL multiplier scales these corrected `demand_add` values. Removing the baseline would change absolute pop demand before SOL's multiplier is applied.
+
+### 2. Market Unit Spending Cache
+
+Once per year, SOL scans world markets and stores market-keyed spending maps. For each pop type and good, it calculates one-unit base spending using:
+
+```text
+unit consumption quantity * min(market price, default price)
+```
+
+This means cheap goods can lower base spending, but expensive goods do not push the baseline above vanilla default price forever.
+
+The active market cache uses `global_variable_map` keyed by market scope, not by market center location.
+
+### 3. Estate-Building Maintenance
+
+Once per year, SOL scans every owned land location and counts estate buildings by estate type:
+
+- Nobles
+- Clergy
+- Burghers
+- Commoners
+- Tribesmen
+
+Each cached estate building subtracts 1 gold from the matching stratum's local income. This makes local estate construction affect the consumption capacity of the stratum that owns or uses those buildings.
+
+### 4. Monthly Local Demand Coefficient
+
+Every month, each country refreshes its owned land locations. SOL calculates a local final demand scale using:
+
+```text
+local liquid funds / development-adjusted base spending
+```
+
+Where:
+
+- Local liquid funds come from total local stratum income after estate-building maintenance.
+- National savings pressure adjusts how much income is treated as available for consumption.
+- Base spending comes from the market-keyed unit spending cache multiplied by local pop counts.
+- Development-adjusted base spending multiplies base spending by `(1 + development / 20)`.
+
+The result is applied for one month through:
+
+```text
+sol_local_pop_demand_modifier
+local_pop_demand = 1
+size = final demand scale - 1
+```
+
+### 5. Living Standard UI
+
+SOL adds UI support for inspecting the system:
+
+- National Living Standard situation.
+- Map coloring based on cached local demand coefficients.
+- Location-level SOL panel and tooltip information.
+- Manual cache refresh action.
+- Display rows for income, savings, maintenance, base spending, liquid funds, and final coefficient.
+
+## Economic Balance Systems
+
+These features are retained alongside the SOL demand model.
+
+### Age Economic Escalation
+
+Economic pressure grows across ages. By Age 6, the active totals reach:
+
+| Effect | Age 6 total |
+|---|---:|
+| Global building efficiency | -100% |
+| RGO expansion cost | +100% |
+| City upgrade cost | +50% |
+| Town upgrade cost | +50% |
+| Pop food consumption | +50% |
+| Global monthly prosperity | +0.001 |
+
+The early game begins with mild prosperity scarcity. Later ages become more prosperous but much more expensive to expand in.
+
+### Anti-Snowball Construction
+
+SOL slows runaway expansion by changing baseline construction incentives:
+
+- Base RGO size is reduced to 1.
+- Total-population RGO scaling is reduced.
+- Low-control locations receive a construction-efficiency penalty.
+- Road and railroad prices are increased:
+
+| Action | SOL cost change |
+|---|---:|
+| Gravel road | x2 |
+| Paved road | x2 |
+| Modern road | x3 |
+| Railroad | x5 |
+
+### Tax, Difficulty, Diplomacy, And Development
+
+- Base tax efficiency defaults to **-15%** and can be adjusted through CMF.
+- AI Hard / Very Hard tax bonuses are halved.
+- Player Easy / Very Easy tax bonuses are halved.
+- Diplomatic spending changes with used diplomatic capacity.
+- Cultural tradition can reduce stability investment cost.
+- GDP-to-development gives yearly development growth scaled by local GDP.
+- AI countries can receive a configurable devastation-recovery bonus to help negative-prosperity areas recover.
+
+## War And Expansion Systems
+
+### Harsher War Exhaustion
+
+War exhaustion is more dangerous. It can further reduce or damage:
+
+- Levy size.
+- Control.
+- Stability.
+- Legitimacy.
+- Defensive capability.
+
+Occupation pressure is also stronger:
+
+| Condition | SOL effect |
+|---|---:|
+| Total occupation | +1.6 monthly war exhaustion on top of vanilla |
+| Capital occupied | +0.2 monthly war exhaustion on top of vanilla |
+
+The Reduce War Exhaustion cabinet action can optionally be restricted to peacetime through CMF.
+
+### Local War Damage
+
+War-related local modifiers are harsher. The following conditions can more strongly affect prosperity, control, construction, migration attraction, development, raw materials, and food:
+
+- Blockade.
+- Siege.
+- Occupation.
+- Hostile troops.
+- Looting.
+- Horde raiding.
+- Razing.
+
+### Colonial Restrictions
+
+The AI generally needs more than **500 tax base** to create colonial charters.
+
+Exceptions:
+
+- Historical colonizers are exempt.
+- Colonial nations can colonize only in the region of their capital.
+- Players are not restricted by this rule.
+
+### Diplomatic Action Restraint
+
+Asking another country to join a war costs more favors. This is intended to reduce call-to-arms spam.
+
+## Food, Climate, And Price Balance
+
+### Food And Climate
+
+- Normal winters and raised levies create stronger local food pressure.
+- Extreme Little Ice Age food and output penalties are softened to reduce pure disaster spirals.
+
+### Price Rebalancing
+
+Several gold transfers and action prices are rebalanced. Examples include:
+
+- Generals require gold.
+- Admirals require gold.
+- Advisors and artists require gold.
+- Several religious and diplomatic actions have adjusted gold scaling or caps.
+- Roads and railroads are more expensive.
+
+## CMF Settings
+
+Community Mod Framework 2.* enables in-game control of the major SOL modules.
+
+| Setting group | Controls |
+|---|---|
+| SOL pop demand | Master toggle, map coloring |
+| Economic balance | Master toggle, base tax efficiency, age escalation, stability investment discount, diplomatic spending adjustment, difficulty tax nerf, GDP-to-development, AI prosperity recovery |
+| War acceleration | Master toggle, higher war exhaustion, harsher war exhaustion effects, wartime Reduce War Exhaustion restriction |
+
+When CMF variables are unavailable, many systems have default-on fallback behavior, but the Workshop package declares CMF as a dependency and it is recommended to use it.
+
+## Compatibility
+
+Existing saves can be loaded, but new campaigns are recommended.
+
+Older saves may show a migration notice on first load. The economy may need time to refresh market caches and stabilize prices after loading.
+
+Compatibility with other mods is not guaranteed, especially if they edit:
+
+- Pop demand.
+- Goods definitions.
+- Local or country economic modifiers.
+- War exhaustion.
+- Colonial charters.
+- Road or action prices.
+- Living Standard / situation GUI.
+
+I cannot currently test EU5 1.3 in long campaigns reliably because long games continue to crash on my side. If you find a specific conflict or balance issue, please report it and I will try to fix it.
+
+## Recommended Load And Play Notes
+
+- Use the latest Workshop version of SOL.
+- Enable Community Mod Framework 2.*.
+- Prefer a new campaign when testing balance.
+- If loading an old save, let the game run for a while so yearly and monthly caches can refresh.
+- In multiplayer, all players should use the same mod version, dependency set, and CMF settings.
+
+## Feedback Template
+
+When reporting problems, please include:
+
+- Game version.
+- SOL version.
+- New campaign or old save.
+- Country and year.
+- Other enabled mods.
+- Whether CMF settings were changed.
+- What happened before and after the issue.
+- Screenshots or logs if available.
+
+Useful report examples:
+
+- A good's demand is consistently too high or too low.
+- A country collapses economically in a repeatable way.
+- SOL map coloring or panel values look wrong.
+- War exhaustion or colonial restrictions behave unexpectedly.
+- A compatibility conflict can be reproduced with a small mod list.
+
