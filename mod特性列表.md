@@ -1,6 +1,6 @@
 # Standard of Living — 单页完整功能速览
 
-> 🌐 **Language / 语言**: [English](Feature-List) · **简体中文** · [Wiki 首页](Home)
+> 🌐 **Language / 语言**: [English](Feature-List) · **简体中文** · [Wiki 首页](Home) · [更新日志](Changelog-zh)
 >
 > **适配版本**：欧陆风云5（EU5）`1.4.*` beta（`v261118`）· **前置依赖**：[Community Mod Framework (CMF) 2.x](https://steamcommunity.com/sharedfiles/filedetails/?id=3692202776)（`SOL Standalone` 不需要）· **开档建议**：大更新后推荐开新档。
 

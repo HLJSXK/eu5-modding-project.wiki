@@ -46,6 +46,7 @@ SOL 在很大程度上建立在以下两个现已停更模组的思路与基础�
 ## 社区与相关链接
 
 - **Wiki 首页**：[Home](Home)
+- **更新日志**：[版本更新记录](Changelog-zh)
 - **Steam 兼容子模组合集**：[创意工坊合集](https://steamcommunity.com/workshop/filedetails/?id=3769554515)
 - **Discord**：[加入 SOL Discord 服务器](https://discord.gg/Yy87G2hBHz)
 - **QQ 交流群**：`1070041687`

@@ -1,6 +1,6 @@
 # Standard of Living — Feature Summary
 
-> 🌐 **Language / 语言**: **English** · [简体中文](mod特性列表) · [Wiki Home](Home)
+> 🌐 **Language / 语言**: **English** · [简体中文](mod特性列表) · [Wiki Home](Home) · [Changelog](Changelog-en)
 >
 > **Target**: Europa Universalis V `1.4.*` beta (`v261118`) · **Dependency**: [Community Mod Framework (CMF) 2.x](https://steamcommunity.com/sharedfiles/filedetails/?id=3692202776) *(not required for `SOL Standalone`)* · **Campaign Advice**: New campaign recommended after major updates.
 

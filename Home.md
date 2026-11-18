@@ -20,6 +20,7 @@
 6. [Economic & War Balance](Economic-and-War-Balance-en) — Age 1–6 economic escalation, anti-snowball construction & roads, tax/diplomacy/stability/GDP-to-dev/prices, food-prosperity feedback, and harsher wars
 7. [Compatibility & Submods](Compatibility-and-Submods-en) — save rules, Glorp UI & Great Projects native integration, reusable modder hooks, and full load-order guides for `SOL-PP`, `SOL-M&T`, and `SOL-JTG`
 8. [CMF Settings & FAQ](CMF-and-FAQ-en) — every CMF Features & Performance setting plus troubleshooting answers
+9. [Changelog](Changelog-en) — release notes for `v261118`, `v261113`, and `v261024`
 
 - **Quick Reference**: [All-in-One Feature Summary](Feature-List)
 
@@ -33,5 +34,6 @@
 6. [经济与战争平衡](Economic-and-War-Balance-zh) — 1–6 时代经济递增、反滚雪球建设与道路、税收/外交/稳定度/GDP 转发展度/行动价格、食物-繁荣度反馈及加重战争惩罚
 7. [兼容性与子模组](Compatibility-and-Submods-zh) — 存档规则、Glorp UI 与伟大工程原生融合、模组作者接口，以及 `SOL-PP`、`SOL-M&T`、`SOL-JTG` 加载顺序与机制说明
 8. [CMF 设置与常见问题](CMF-and-FAQ-zh) — 功能模块与性能优化全部 CMF 选项说明及玩家常见问题解答
+9. [更新日志](Changelog-zh) — `v261118`、`v261113` 与 `v261024` 版本更新记录
 
 - **速览文档**：[单页完整功能速览](mod特性列表)

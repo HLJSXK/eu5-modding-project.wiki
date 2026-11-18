@@ -46,6 +46,7 @@ SOL builds substantially on the foundations and ideas of two now-discontinued EU
 ## Community & Links
 
 - **Wiki Home**: [Home](Home)
+- **Changelog**: [Release History](Changelog-en)
 - **Steam Compatibility Submod Collection**: [Workshop Collection](https://steamcommunity.com/workshop/filedetails/?id=3769554515)
 - **Discord**: [Join the SOL Discord](https://discord.gg/Yy87G2hBHz)
 - **QQ Group**: `1070041687`

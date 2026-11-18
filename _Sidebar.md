@@ -9,6 +9,7 @@
 - [Economic & War Balance](Economic-and-War-Balance-en)
 - [Compatibility & Submods](Compatibility-and-Submods-en)
 - [CMF Settings & FAQ](CMF-and-FAQ-en)
+- [Changelog](Changelog-en)
 - [Feature Summary (1-Page)](Feature-List)
 
 **中文**
@@ -20,4 +21,5 @@
 - [经济与战争平衡](Economic-and-War-Balance-zh)
 - [兼容性与子模组](Compatibility-and-Submods-zh)
 - [CMF 设置与常见问题](CMF-and-FAQ-zh)
+- [更新日志](Changelog-zh)
 - [单页完整功能速览](mod特性列表)
